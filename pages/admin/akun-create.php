@@ -6,6 +6,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
 
     $table = $_POST["table"];
     $nomorinduk = $_POST["nomorinduk"];
+
     $nama = $_POST["nama"];
 
     if ($username = $_POST["username"] == "")
@@ -14,6 +15,69 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
         $username = $_POST["username"];
 
     $password = $_POST["password"];
+
+    if ($table == "siswa") {
+        $stmt = $conn->prepare("SELECT COUNT(*) as total FROM siswa WHERE nis=?");
+        $stmt->bind_param("s", $nomorinduk);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $data = $result->fetch_all(MYSQLI_ASSOC);
+
+        if ($data["total"] > 0) {
+            $error = urlencode("Data NIS yang diisi ($nomorinduk) sudah ada!.");
+            header("Location: ?table=$table&error=$error");
+            exit();
+        }
+
+        $stmt = $conn->prepare("SELECT COUNT(*) as total FROM siswa WHERE username=?");
+        $stmt->bind_param("s", $nomorinduk);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $data = $result->fetch_all(MYSQLI_ASSOC);
+
+        if ($data["total"] > 0) {
+            $error = urlencode("Data Username yang diisi ($username) sudah ada!.");
+            header("Location: ?table=$table&error=$error");
+            exit();
+        }
+    } else if ($table == "guru") {
+        $stmt = $conn->prepare("SELECT COUNT(*) as total FROM guru WHERE nik=?");
+        $stmt->bind_param("s", $nomorinduk);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $data = $result->fetch_assoc();
+
+        if ($data["total"] == 0) {
+            $error = urlencode("Data NIK yang diisi ($nomorinduk) sudah ada!.");
+            header("Location: ?table=$table&error=$error");
+            exit();
+        }
+
+        $stmt = $conn->prepare("SELECT COUNT(*) as total FROM guru WHERE username=?");
+        $stmt->bind_param("s", $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $data = $result->fetch_assoc();
+
+        if ($data["total"] == 0) {
+            $error = urlencode("Data Username yang diisi ($username) sudah ada!.");
+            header("Location: ?table=$table&error=$error");
+            exit();
+        }
+    }
+
+    $MAX_SIZE = 2 * 1024 * 1024; // 2MB
+
+    if (isset($_FILES["foto"]) && $_FILES["foto"]["error"] === UPLOAD_ERR_OK) {
+        if ($_FILES["foto"]["size"] > $MAX_SIZE) {
+            $error = urlencode("Ukuran file terlalu besar! (Maksimal 2MB)");
+            header("Location: ?table=$table&error=$error");
+            exit();
+        } else {
+            $foto = file_get_contents($_FILES["foto"]["tmp_name"]);
+        }
+    }
+
 
     $foto = null;
     if (isset($_FILES["foto"]) && $_FILES["foto"]["error"] === UPLOAD_ERR_OK) {
@@ -269,8 +333,8 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
             fileInput.addEventListener("change", function () {
                 if (fileInput.files.length > 0) {
                     const file = fileInput.files[0];
-                    fileButton.textContent = file.name;
 
+                    fileButton.textContent = file.name;
                     const fileURL = URL.createObjectURL(file);
                     viewLink.href = fileURL;
                     viewLabel.textContent = "Lihat Foto";
@@ -284,10 +348,11 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
                     viewLink.style.opacity = "0.6";
                 }
             });
+
         </script>
 
 
-
+        <?php include 'error-popup.php'; ?>
     </body>
 
     </html>

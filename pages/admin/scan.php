@@ -176,11 +176,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     const tanggal = url.searchParams.get("tanggal");
                     const waktu = url.searchParams.get("waktu");
 
-                    if (!siswa || !tanggal || !waktu) throw "Invalid QR data";
+                    if (!siswa || !tanggal || !waktu) throw "Invalid";
 
-                    // Capture photo
                     const video = document.querySelector("#scanner video");
-                    if (!video) { alert("Video not ready"); return; }
+                    if (!video) {
+                        console.error("Video not ready");
+                        return location.reload();
+                    }
 
                     const canvas = document.getElementById("captureCanvas");
                     const ctx = canvas.getContext("2d");
@@ -189,29 +191,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                     const photoData = canvas.toDataURL("image/jpeg", 0.9);
 
-                    // Send data
                     fetch(window.location.href, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ siswa, tanggal, waktu, photo: photoData })
                     })
                         .then(res => res.json())
-                        .then(res => {
-                            alert(res.message);
-                            location.reload();
-                        })
-                        .catch(err => { console.error(err); hasScanned = false; });
+                        .then(() => location.reload())
+                        .catch(() => location.reload());
+
                 } catch (e) {
-                    alert("QR Code tidak valid");
-                    hasScanned = false;
+                    console.log("Invalid QR");
+                    location.reload();
                 }
             }
+
 
             function onScanError(errorMessage) {
                 console.warn(errorMessage);
             }
 
-            // Start camera
             const cameraSelect = document.getElementById("selectedCam");
             Html5Qrcode.getCameras().then(devices => {
                 if (devices && devices.length) {

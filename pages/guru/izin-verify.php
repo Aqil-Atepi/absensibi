@@ -44,6 +44,81 @@ if (isset($_SESSION["id"]) && isset($_SESSION["role"]) && $_SESSION["role"] === 
             $stmt = $conn->prepare("UPDATE izin SET status='Diterima' WHERE id=?");
             $stmt->bind_param("i", $id);
             $stmt->execute();
+
+            $stmt = $conn->prepare("SELECT * FROM izin WHERE id=?");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $dataizin = $result->fetch_assoc();
+
+            // --- CHECK IF ABSENSI EXISTS FOR THE GIVEN DATE ---
+            $stmt = $conn->prepare("SELECT * FROM absensi WHERE tanggal=?");
+            $stmt->bind_param("s", $dataizin['tanggal']); // <-- FIXED: must be "s"
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $dataabsensi = $result->fetch_assoc() ?? null;
+
+            // Set timezone & waktu once
+            date_default_timezone_set('Asia/Jakarta');
+            $waktu = date('H:i:s');
+
+            // Extract all izin data into variables once
+            $siswa = $dataizin['siswa'];
+            $kelas = $dataizin['kelas'];
+            $tanggal = $dataizin['tanggal'];
+            $foto = $dataizin['foto'];
+            $status = 'Diterima';
+            $alasan = $dataizin['alasan'];
+
+
+            // ================= INSERT =================
+            if ($dataabsensi === null) {
+
+                $stmt = $conn->prepare("
+        INSERT INTO absensi (siswa, kelas, tanggal, waktu, foto, status, absen)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    ");
+
+                $stmt->bind_param(
+                    "sisssss",
+                    $siswa,
+                    $kelas,
+                    $tanggal,
+                    $waktu,
+                    $foto,
+                    $status,
+                    $alasan
+                );
+
+                $stmt->execute();
+
+
+                // ================= UPDATE =================
+            } else {
+
+                $id = $dataabsensi['id']; // save ID to variable
+
+                $stmt = $conn->prepare("
+        UPDATE absensi 
+        SET siswa=?, kelas=?, tanggal=?, waktu=?, foto=?, status=?, absen=? 
+        WHERE id=?
+    ");
+
+                $stmt->bind_param(
+                    "sisssssi",
+                    $siswa,
+                    $kelas,
+                    $tanggal,
+                    $waktu,
+                    $foto,
+                    $status,
+                    $alasan,
+                    $id
+                );
+
+                $stmt->execute();
+            }
+
         }
 
         if ($aksi === "tolak") {
@@ -257,8 +332,8 @@ if (isset($_SESSION["id"]) && isset($_SESSION["role"]) && $_SESSION["role"] === 
 
                         <div class="form-items">
                             <label>Deskripsi</label>
-                            <textarea
-                                name="deskripsi" readonly><?= ($izin['deskripsi'] == "") ? "-" : $izin['deskripsi'] ?></textarea>
+                            <textarea name="deskripsi"
+                                readonly><?= ($izin['deskripsi'] == "") ? "-" : $izin['deskripsi'] ?></textarea>
                         </div>
                     </div>
 

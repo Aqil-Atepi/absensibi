@@ -29,9 +29,21 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
     }
 
     if ($_SERVER["REQUEST_METHOD"] === "POST") {
-        $newNomorInduk = $_POST['nomorinduk'];
+        $nomorinduk = $_POST['nomorinduk'];
         $newNama = $_POST['nama'];
         $newUsername = $_POST['username'];
+
+        $MAX_SIZE = 2 * 1024 * 1024; // 2MB
+
+        if (isset($_FILES["foto"]) && $_FILES["foto"]["error"] === UPLOAD_ERR_OK) {
+            if ($_FILES["foto"]["size"] > $MAX_SIZE) {
+                $error = urlencode("Ukuran file terlalu besar! (Maksimal 2MB)");
+                header("Location: ?table=$table&nomorinduk=$nomorinduk&error=$error");
+                exit();
+            } else {
+                $foto = file_get_contents($_FILES["foto"]["tmp_name"]);
+            }
+        }
 
         $fotoData = null;
 
@@ -41,19 +53,19 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
 
         if ($table == 'siswa') {
             if ($fotoData !== null) {
-                $stmt = $conn->prepare("UPDATE siswa SET nis=?, nama=?, username=?, foto=? WHERE nis=?");
-                $stmt->bind_param("sssss", $newNomorInduk, $newNama, $newUsername, $fotoData, $nomorinduk);
+                $stmt = $conn->prepare("UPDATE siswa SET nama=?, username=?, foto=? WHERE nis=?");
+                $stmt->bind_param("ssss", $newNama, $newUsername, $fotoData, $nomorinduk);
             } else {
-                $stmt = $conn->prepare("UPDATE siswa SET nis=?, nama=?, username=? WHERE nis=?");
-                $stmt->bind_param("ssss", $newNomorInduk, $newNama, $newUsername, $nomorinduk);
+                $stmt = $conn->prepare("UPDATE siswa SET nama=?, username=? WHERE nis=?");
+                $stmt->bind_param("sss", $newNama, $newUsername, $nomorinduk);
             }
         } elseif ($table == 'guru') {
             if ($fotoData !== null) {
-                $stmt = $conn->prepare("UPDATE guru SET nik=?, nama=?, username=?, foto=? WHERE nik=?");
-                $stmt->bind_param("sssss", $newNomorInduk, $newNama, $newUsername, $fotoData, $nomorinduk);
+                $stmt = $conn->prepare("UPDATE guru SET nama=?, username=?, foto=? WHERE nik=?");
+                $stmt->bind_param("ssss", $newNama, $newUsername, $fotoData, $nomorinduk);
             } else {
-                $stmt = $conn->prepare("UPDATE guru SET nik=?, nama=?, username=? WHERE nik=?");
-                $stmt->bind_param("ssss", $newNomorInduk, $newNama, $newUsername, $nomorinduk);
+                $stmt = $conn->prepare("UPDATE guru SET, nama=?, username=? WHERE nik=?");
+                $stmt->bind_param("sss", $newNama, $newUsername, $nomorinduk);
             }
         }
 
@@ -187,19 +199,23 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
                     <div class="form-container">
                         <div class="form-items single">
                             <label><?= ($table == "siswa") ? 'NIS' : 'NIK' ?></label>
-                            <input type="text" name="nomorinduk" placeholder="Masukkan <?= ($table == "siswa") ? 'NIS' : 'NIK' ?>" value="<?= $akun['nomorinduk'] ?>" readonly>
+                            <input type="text" name="nomorinduk"
+                                placeholder="Masukkan <?= ($table == "siswa") ? 'NIS' : 'NIK' ?>"
+                                value="<?= $akun['nomorinduk'] ?>" readonly>
                         </div>
                     </div>
 
                     <div class="form-container">
                         <div class="form-items">
                             <label>Nama</label>
-                            <input type="text" name="nama" placeholder="Masukkan Nama..." value="<?= $akun['nama'] ?>" required>
+                            <input type="text" name="nama" placeholder="Masukkan Nama..." value="<?= $akun['nama'] ?>"
+                                required>
                         </div>
 
                         <div class="form-items">
                             <label>Username</label>
-                            <input type="text" name="username" placeholder="Masukkan Username..." value="<?= $akun['username'] ?>">
+                            <input type="text" name="username" placeholder="Masukkan Username..."
+                                value="<?= $akun['username'] ?>">
                         </div>
                     </div>
 
@@ -232,6 +248,8 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
         </div>
 
         <script>
+            const fileInput = document.getElementById("file-input");
+            const fileButton = document.getElementById("file-button");
             const viewLink = document.getElementById("view-foto-link");
             const viewLabel = document.getElementById("view-foto-label");
             const base64 = viewLink.dataset.foto;
@@ -254,7 +272,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
                 viewLabel.textContent = "Tidak ada foto";
             }
 
-            fileInput.addEventListener("change", function() {
+            fileInput.addEventListener("change", function () {
                 if (fileInput.files.length > 0) {
                     const file = fileInput.files[0];
                     fileButton.textContent = file.name;
@@ -274,11 +292,12 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
             });
         </script>
 
+        <?php include 'error-popup.php'; ?>
     </body>
 
     </html>
 
-<?php
+    <?php
 } else {
     header("Location: akun.php");
 }

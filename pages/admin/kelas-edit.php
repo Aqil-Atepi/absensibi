@@ -61,7 +61,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link href="../../assets/styles/main.css" rel="stylesheet">
         <link href="../../assets/images/logo-bi.png" rel="icon">
-        <title>idkelas</title>
+        <title>Kelas</title>
         <style>
             /* GENERAL */
             .content {
@@ -469,6 +469,8 @@ if (isset($_SESSION['id']) && isset($_SESSION['role']) && $_SESSION['role'] === 
                 </div>
             </div>
         </div>
+
+        <?php include 'error-popup.php'; ?>
     </body>
 
     <script>

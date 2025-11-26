@@ -75,28 +75,6 @@ CREATE TABLE izin(
     FOREIGN KEY (kelas) REFERENCES kelas(id)
 )
 
-INSERT INTO administratif (username, password)
-VALUES
-('admin', '68484215')
-
-INSERT INTO guru (nik, username, password, nama, walikelas, status, foto)
-VALUES
-('13.07.01.002', '13.07.01.002', '44832313', 'Sinta Dewi, S.Pd., M.Kom', NULL, 'Aktif', NULL),
-('12.13.07.028', '12.13.07.028', '05521288', 'Rizam Nuruzzaman, M.Pd.', NULL, 'Aktif', NULL),
-('13.23.17.186', '13.23.17.186', '07124277', 'Ahmad Ridhwan Hanafi, Lc.', NULL, 'Aktif', NULL)
-
-INSERT INTO siswa (nis, username, password, nama, kelas, status, foto)
-VALUES
-('23.17.3.049', '23.17.3.049', '39524965', 'Mohammad Aqil Athvihaz', NULL, 'Aktif', NULL),
-('23.17.3.052', '23.17.3.052', '34398760', 'Ngayuga Jenar Rahmadan', NULL, 'Aktif', NULL),
-('23.17.3.054', '23.17.3.054', '06894801', 'Nalendra Chandar Mulya', NULL, 'Aktif', NULL),
-('23.17.3.062', '23.17.3.062', '10494767', 'Rizq Dzaki Samudera', NULL, 'Non-Aktif', NULL),
-('23.17.3.046', '23.17.3.046', '62848430', 'Kaysan Maulana Pasha', NULL, 'Non-Aktif', NULL)
-
-INSERT INTO jadwal (hari, status, waktu)
-VALUES
-('Senin')
-
 -- CREATE TABLE jadwalharian(
 --     id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
 --     hari ENUM(
